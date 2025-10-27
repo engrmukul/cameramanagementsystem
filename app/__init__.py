@@ -1,4 +1,4 @@
-from flask import Flask
+from flask import Flask, redirect
 from .extensions.db import db
 from .config import Config
 from flask_migrate import Migrate
@@ -10,12 +10,12 @@ def create_app():
 
     # Initialize DB
     db.init_app(app)
-    
+
     migrate = Migrate(app, db)
 
     @app.route('/')
     def welcome_route():
-        return "Welcome to the Flask Application!"
+        return redirect('/streams')
 
     # Register Blueprints (routes)
     from .routes.user_routes import user_bp

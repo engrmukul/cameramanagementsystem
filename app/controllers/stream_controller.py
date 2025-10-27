@@ -1,10 +1,12 @@
-from flask import Response, render_template
+from flask import Response, render_template, request
 import cv2
 from ultralytics import YOLO
 import os
 import threading
 import queue
 import datetime
+from ..models.stream_model import Stream
+from ..extensions.db import db
 
 class StreamController:
     # RTSP stream URL
@@ -116,10 +118,49 @@ class StreamController:
     @staticmethod
     def get_human_count():
         """Return the current human count as JSON"""
-        return {'count': StreamController.human_count}
-    
+        human_count = StreamController.human_count
+
+        # Print the current human count to the console
+        print(f"Current human count: {human_count}")
+        
+        stream = Stream(human_count=human_count, time=datetime.datetime.now())
+        db.session.add(stream)
+        db.session.commit()
+
+        return {'count': human_count}
+
+
     @staticmethod
     def video_feed():
         """Return video feed response"""
         return Response(StreamController.generate_frames(),
                        mimetype='multipart/x-mixed-replace; boundary=frame')
+
+    @staticmethod
+    def get_counts():
+        
+        # Get page number from query params, default to 1
+        page = request.args.get('page', 1, type=int)
+        per_page = 10  # Items per page
+        
+        # Paginate the query
+        pagination = Stream.query.order_by(Stream.time.desc()).paginate(
+            page=page,
+            per_page=per_page,
+            error_out=False
+        )
+        
+        table_data = pagination.items
+
+        # Define headers: {key: title}
+        table_headers = {
+            "time": "Timestamp",
+            "human_count": "Human Count",
+        }
+
+        return render_template(
+            'stream/counts.html',
+            table_data=table_data,
+            table_headers=table_headers,
+            pagination=pagination
+        )

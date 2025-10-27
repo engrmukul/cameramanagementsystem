@@ -158,3 +158,6 @@ Thumbs.db
 uploads/
 temp/
 tmp/
+
+# inside static files
+static/

@@ -1,0 +1,57 @@
+{# Reusable Data Table Component #}
+{#
+Parameters:
+- table_data: List of data objects to display
+- table_headers: Dictionary of {key: title} for table columns
+- pagination: Pagination object (optional)
+- endpoint: Flask endpoint for pagination links
+#}
+
+<div class="table-container">
+    <div class="table-header">
+        <h2>
+            <i class="fas fa-chart-line"></i>
+            {% block table_title %}Detection Records{% endblock %}
+        </h2>
+        <div class="filter-controls">
+            {% block filter_controls %}
+            <button class="filter-btn">
+                <i class="fas fa-calendar-day"></i>
+                Today
+            </button>
+            <button class="filter-btn">
+                <i class="fas fa-download"></i>
+                Export
+            </button>
+            {% endblock %}
+        </div>
+    </div>
+
+    <table class="data-table">
+        <thead>
+            <tr>
+                {% for key, title in table_headers.items() %}
+                <th>{{ title }}</th>
+                {% endfor %}
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in table_data %}
+            <tr>
+                {% for key in table_headers.keys() %}
+                    <td>{{ item[key] if item[key] is defined else '—' }}</td>
+                {% endfor %}
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="{{ table_headers|length }}" style="text-align:center;">No data available</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <!-- Pagination Controls -->
+    {% if pagination and pagination.pages > 1 %}
+    {% include 'datatable/pagination.html' %}
+    {% endif %}
+</div>
