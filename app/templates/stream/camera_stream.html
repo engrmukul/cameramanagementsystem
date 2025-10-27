@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MatroNet CMS - Live Camera Feed</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: #0f0f23;
+            color: #ffffff;
+            min-height: 100vh;
+            position: relative;
+            overflow-x: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Animated background */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background:
+                radial-gradient(circle at 20% 20%, rgba(120, 119, 198, 0.3) 0%, transparent 50%),
+                radial-gradient(circle at 80% 80%, rgba(255, 119, 198, 0.2) 0%, transparent 50%),
+                radial-gradient(circle at 40% 40%, rgba(120, 219, 255, 0.1) 0%, transparent 50%);
+            z-index: -1;
+        }
+
+        /* Header */
+        .header {
+            background: rgba(15, 15, 35, 0.95);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 1rem 2rem;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 100;
+        }
+
+        .header-content {
+            max-width: 1600px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #ffffff;
+        }
+
+        .logo i {
+            color: #3b82f6;
+            font-size: 1.8rem;
+        }
+
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 1rem;
+            background: rgba(34, 197, 94, 0.2);
+            border: 1px solid rgba(34, 197, 94, 0.3);
+            border-radius: 50px;
+            font-size: 0.875rem;
+            font-weight: 500;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            background: #22c55e;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.5;
+            }
+        }
+
+        /* Main content */
+        .main-container {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 2rem;
+            padding-top: calc(2rem + 80px);
+            /* Add space for fixed header */
+            flex: 1;
+        }
+
+        .stream-section {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .section-title {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .section-subtitle {
+            font-size: 1.125rem;
+            color: #94a3b8;
+            font-weight: 400;
+            margin-bottom: 3rem;
+        }
+
+        /* Video container */
+        .video-container {
+            position: relative;
+            max-width: 1600px;
+            margin: 0 auto;
+            background: rgba(15, 15, 35, 0.8);
+            border-radius: 24px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(20px);
+            padding: 2rem;
+            box-shadow:
+                0 25px 50px -12px rgba(0, 0, 0, 0.5),
+                0 0 0 1px rgba(255, 255, 255, 0.05);
+        }
+
+        .video-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 1.5rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .camera-info {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .camera-icon {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.25rem;
+        }
+
+        .camera-details h3 {
+            font-size: 1.125rem;
+            font-weight: 600;
+            color: #ffffff;
+            margin-bottom: 0.25rem;
+        }
+
+        .camera-details p {
+            font-size: 0.875rem;
+            color: #94a3b8;
+        }
+
+        .video-controls {
+            display: flex;
+            gap: 0.75rem;
+        }
+
+        .control-btn {
+            padding: 0.5rem 1rem;
+            background: rgba(59, 130, 246, 0.2);
+            border: 1px solid rgba(59, 130, 246, 0.3);
+            border-radius: 12px;
+            color: #3b82f6;
+            font-size: 0.875rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .control-btn:hover {
+            background: rgba(59, 130, 246, 0.3);
+            border-color: rgba(59, 130, 246, 0.5);
+            transform: translateY(-1px);
+        }
+
+        .stream-video {
+            width: 100%;
+            max-width: 100%;
+            min-height: 600px;
+            height: auto;
+            border-radius: 16px;
+            background: #000;
+            box-shadow:
+                0 20px 25px -5px rgba(0, 0, 0, 0.3),
+                0 10px 10px -5px rgba(0, 0, 0, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            object-fit: contain;
+        }
+
+        .video-wrapper {
+            position: relative;
+            display: inline-block;
+            width: 100%;
+        }
+
+        .human-count-overlay {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.7);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            z-index: 10;
+        }
+
+        /* Info cards */
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+            margin-top: 3rem;
+        }
+
+        .info-card {
+            background: rgba(15, 15, 35, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+            padding: 1.5rem;
+            backdrop-filter: blur(20px);
+            transition: all 0.3s ease;
+        }
+
+        .info-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 24px rgba(0, 0, 0, 0.3);
+            border-color: rgba(59, 130, 246, 0.3);
+        }
+
+        .info-card-icon {
+            width: 48px;
+            height: 48px;
+            background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 1rem;
+            color: white;
+            font-size: 1.5rem;
+        }
+
+        .info-card h4 {
+            font-size: 1.125rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            color: #ffffff;
+        }
+
+        .info-card p {
+            color: #94a3b8;
+            font-size: 0.875rem;
+            line-height: 1.6;
+        }
+
+        /* Footer */
+        .footer {
+            margin-top: auto;
+            padding: 2rem;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            text-align: center;
+            background: rgba(15, 15, 35, 0.5);
+            backdrop-filter: blur(20px);
+        }
+
+        .footer-content {
+            max-width: 1600px;
+            margin: 0 auto;
+            color: #94a3b8;
+            font-size: 0.875rem;
+        }
+
+        .footer-brand {
+            font-weight: 600;
+            color: #3b82f6;
+        }
+
+        /* Responsive design */
+        @media (max-width: 768px) {
+            .header {
+                padding: 1rem;
+            }
+
+            .header-right {
+                flex-direction: column;
+                gap: 0.5rem;
+                align-items: flex-end;
+            }
+
+            .human-counter,
+            .status-indicator {
+                font-size: 0.75rem;
+                padding: 0.4rem 0.8rem;
+            }
+
+            .main-container {
+                padding: 1rem;
+                padding-top: calc(1rem + 100px);
+                /* Adjust for taller header on mobile */
+            }
+
+            .section-title {
+                font-size: 2rem;
+            }
+
+            .video-container {
+                padding: 1.5rem;
+            }
+
+            .stream-video {
+                min-height: 400px;
+            }
+
+            .human-count-overlay {
+                top: 10px;
+                right: 10px;
+                font-size: 14px;
+                padding: 6px 12px;
+            }
+
+            .video-header {
+                flex-direction: column;
+                gap: 1rem;
+                align-items: flex-start;
+            }
+
+            .video-controls {
+                width: 100%;
+                justify-content: center;
+            }
+
+            .info-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Loading animation for video */
+        .stream-video {
+            position: relative;
+        }
+
+        .stream-video::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 40px;
+            height: 40px;
+            border: 3px solid rgba(59, 130, 246, 0.3);
+            border-top: 3px solid #3b82f6;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            z-index: 1;
+        }
+
+        @keyframes spin {
+            0% {
+                transform: translate(-50%, -50%) rotate(0deg);
+            }
+
+            100% {
+                transform: translate(-50%, -50%) rotate(360deg);
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div class="header-content">
+            <div class="logo">
+                <i class="fas fa-shield-alt"></i>
+                MatroNet CMS
+            </div>
+            <div class="header-right">
+                <div class="status-indicator">
+                    <div class="status-dot"></div>
+                    Live Stream Active
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="main-container">
+        <div class="stream-section">
+            <h1 class="section-title">Security Camera Feed</h1>
+            <p class="section-subtitle">Real-time RTSP surveillance monitoring system</p>
+        </div>
+
+        <div class="video-container">
+            <div class="video-header">
+                <div class="camera-info">
+                    <div class="camera-icon">
+                        <i class="fas fa-video"></i>
+                    </div>
+                    <div class="camera-details">
+                        <h3>Camera 301</h3>
+                        <p>Channel 301 • 172.17.15.220:554</p>
+                    </div>
+                </div>
+                <div class="video-controls">
+                    <button class="control-btn">
+                        <i class="fas fa-expand"></i>
+                        Fullscreen
+                    </button>
+                    <button class="control-btn">
+                        <i class="fas fa-download"></i>
+                        Snapshot
+                    </button>
+                </div>
+            </div>
+            <div class="video-wrapper">
+                <img class="stream-video" src="{{ url_for('stream.video_feed') }}" alt="Live Camera Stream">
+                <div class="human-count-overlay">
+                    Humans: <span id="humanCount">{{ human_count or 0 }}</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="info-grid">
+            <div class="info-card">
+                <div class="info-card-icon">
+                    <i class="fas fa-eye"></i>
+                </div>
+                <h4>24/7 Monitoring</h4>
+                <p>Continuous surveillance with real-time streaming capabilities and automatic recording features.</p>
+            </div>
+            <div class="info-card">
+                <div class="info-card-icon">
+                    <i class="fas fa-lock"></i>
+                </div>
+                <h4>Secure Access</h4>
+                <p>Encrypted RTSP connection with authentication protocols ensuring data privacy and security.</p>
+            </div>
+            <div class="info-card">
+                <div class="info-card-icon">
+                    <i class="fas fa-mobile-alt"></i>
+                </div>
+                <h4>Mobile Ready</h4>
+                <p>Responsive design optimized for desktop, tablet, and mobile devices with adaptive streaming.</p>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="footer-content">
+            <p>&copy; {{ year }} <span class="footer-brand">MatroNet CMS</span> • Professional Security Monitoring
+                System • All Rights Reserved</p>
+        </div>
+    </footer>
+
+    <script>
+        // Add fullscreen functionality
+        document.querySelector('.control-btn').addEventListener('click', function () {
+            const video = document.querySelector('.stream-video');
+            if (video.requestFullscreen) {
+                video.requestFullscreen();
+            }
+        });
+
+        // Add snapshot functionality
+        document.querySelectorAll('.control-btn')[1].addEventListener('click', function () {
+            const video = document.querySelector('.stream-video');
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = video.naturalWidth;
+            canvas.height = video.naturalHeight;
+            ctx.drawImage(video, 0, 0);
+
+            const link = document.createElement('a');
+            link.download = 'camera-snapshot-' + new Date().getTime() + '.jpg';
+            link.href = canvas.toDataURL();
+            link.click();
+        });
+
+        // Update human count every 2 seconds
+        function updateHumanCount() {
+            fetch('/streams/human_count')
+                .then(response => response.json())
+                .then(data => {
+                    // Update overlay counter
+                    document.getElementById('humanCount').textContent = data.count;
+                })
+                .catch(error => {
+                    console.error('Error updating human count:', error);
+                });
+        }
+
+        // Start updating human count
+        setInterval(updateHumanCount, 2000);
+    </script>
+</body>
+
+</html>
